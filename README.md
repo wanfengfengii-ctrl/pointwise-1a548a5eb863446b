@@ -12,6 +12,12 @@ python3 -B -m loading.server --db subtitles.sqlite3 --port 8765
 
 服务监听 `127.0.0.1`。以同一数据库路径重启可继续办理。启动补建缺表，样例数据由调用方显式提交。完整项目回归入口由运行环境提供。
 
+已备尾卡的换序放映由独立的屏机服务承担，与工作台分库分口、经 HTTP 交接，接入约定见 `TAIL_CARDS.md`。
+
+```sh
+python3 -B -m display.screen_server --db screen.sqlite3 --port 8766
+```
+
 ```sh
 python3 -B check_project.py
 ```

@@ -18,7 +18,7 @@ def get_book(connection: Connection, book_id: int) -> ClosedBook:
 
 
 def serialize_book(book: ClosedBook) -> dict:
-    return {
+    result = {
         'book_id': book.book_id,
         'session_id': book.session_id,
         'load_id': book.load_id,
@@ -26,3 +26,10 @@ def serialize_book(book: ClosedBook) -> dict:
         'close_request_id': book.close_request_id,
         'entries': [serialize_book_entry(entry) for entry in book.entries],
     }
+    if book.tail is not None:
+        result['tail'] = {
+            'tail_id': book.tail.tail_id,
+            'unit_ids': list(book.tail.unit_ids),
+            'swap_request_id': book.tail.swap_request_id,
+        }
+    return result

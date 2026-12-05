@@ -14,6 +14,7 @@ from edition.arrange import InvalidEdition, UnknownRevision, issue_edition
 from edition.releases import serialize_edition
 from loading.database import is_database_id, open_database
 from loading.sessions import LoadConflict, load_session
+from loading.tails import TailConflict, TailPending, UnknownTail, prepare_tail, swap_tail_order
 from source.intake import InvalidSource, register_source
 
 
@@ -72,6 +73,14 @@ def _post(connection: sqlite3.Connection, parts: list[str], payload: dict) -> tu
             request_id = _nonblank(payload.get('request_id'), 'request_id')
             load_id = _database_id(payload.get('load_id'), 'load_id')
             return 200, serialize_receipt(claim_next(connection, session_id, request_id, load_id))
+        if operation == 'tail':
+            request_id = _nonblank(payload.get('request_id'), 'request_id')
+            load_id = _database_id(payload.get('load_id'), 'load_id')
+            return 200, prepare_tail(connection, session_id, request_id, load_id)
+        if operation == 'tail-swap':
+            request_id = _nonblank(payload.get('request_id'), 'request_id')
+            tail_id = _nonblank(payload.get('tail_id'), 'tail_id')
+            return 200, swap_tail_order(connection, session_id, request_id, tail_id)
         if operation == 'close':
             request_id = _nonblank(payload.get('request_id'), 'request_id')
             return 200, {'book_id': seal_session(connection, session_id, request_id)}
@@ -134,6 +143,12 @@ class SubtitleRequestHandler(BaseHTTPRequestHandler):
             status, response = 409, {'error': error.reason, **error.details}
         except DeliveryConflict as error:
             status, response = 409, {'error': error.reason}
+        except TailConflict as error:
+            status, response = 409, {'error': error.reason}
+        except TailPending:
+            status, response = 202, {'error': 'pending_verification'}
+        except UnknownTail:
+            status, response = 404, {'error': 'unknown_tail'}
         except UnknownReceipt:
             status, response = 404, {'error': 'unknown_receipt'}
         except CloseoutConflict as error:

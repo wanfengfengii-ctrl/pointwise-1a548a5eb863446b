@@ -12,6 +12,6 @@
     "-B",
     "-m",
     "unittest",
-    "tests.test_daily_workflow.DayWorkflowTests.test_hexi_screening"
+    "tests.test_tail_workflow.TailDemoTests.test_hexi_tail_day"
   ]
 }

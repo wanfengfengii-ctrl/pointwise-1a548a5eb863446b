@@ -9,6 +9,7 @@ from edition.storage import ensure_edition_schema
 from loading.database import open_database, write_transaction
 from loading.http import SubtitleRequestHandler
 from loading.storage import ensure_loading_schema
+from loading.tail_storage import ensure_tail_schema
 from source.storage import ensure_source_schema
 
 
@@ -20,6 +21,7 @@ def initialize_database(database_path: str | Path) -> None:
             ensure_loading_schema(connection)
             ensure_display_schema(connection)
             ensure_closeout_schema(connection)
+            ensure_tail_schema(connection)
 
 
 class _SubtitleServer(ThreadingHTTPServer):

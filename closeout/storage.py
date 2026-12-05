@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import json
 from sqlite3 import Connection, Row
 
 from closeout.entries import BookEntry
@@ -9,6 +10,13 @@ from source.timing import TimeWindow
 
 
 @dataclass(frozen=True, slots=True)
+class BookTail:
+    tail_id: str
+    unit_ids: tuple[str, ...]
+    swap_request_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class ClosedBook:
     book_id: int
     session_id: str
@@ -16,6 +24,7 @@ class ClosedBook:
     edition_id: int
     close_request_id: str
     entries: tuple[BookEntry, ...]
+    tail: BookTail | None = None
 
 
 def ensure_closeout_schema(connection: Connection) -> None:
@@ -46,6 +55,14 @@ def ensure_closeout_schema(connection: Connection) -> None:
             UNIQUE (book_id, unit_id)
         )
     ''')
+    connection.execute('''
+        CREATE TABLE IF NOT EXISTS book_tails (
+            book_id INTEGER PRIMARY KEY REFERENCES closed_books(book_id),
+            tail_id TEXT NOT NULL,
+            unit_ids TEXT NOT NULL,
+            swap_request_id TEXT
+        )
+    ''')
 
 
 def insert_book(
@@ -72,6 +89,13 @@ def insert_book(
     return book_id
 
 
+def insert_book_tail(connection: Connection, book_id: int, tail: BookTail) -> None:
+    connection.execute(
+        'INSERT INTO book_tails (book_id, tail_id, unit_ids, swap_request_id) VALUES (?, ?, ?, ?)',
+        (book_id, tail.tail_id, json.dumps(list(tail.unit_ids)), tail.swap_request_id),
+    )
+
+
 def _restore_book(connection: Connection, header: Row | None) -> ClosedBook | None:
     if header is None:
         return None
@@ -85,9 +109,17 @@ def _restore_book(connection: Connection, header: Row | None) -> ClosedBook | No
         excerpt = SourceExcerpt(row['recording_id'], row['revision_id'], window)
         unit = SubtitleUnit(row['unit_id'], row['text'], excerpt)
         entries.append(BookEntry(row['actual_sequence'], row['request_id'], header['edition_id'], unit))
+    tail_row = connection.execute(
+        'SELECT * FROM book_tails WHERE book_id = ?', (header['book_id'],)
+    ).fetchone()
+    tail = None
+    if tail_row is not None:
+        tail = BookTail(
+            tail_row['tail_id'], tuple(json.loads(tail_row['unit_ids'])), tail_row['swap_request_id'],
+        )
     return ClosedBook(
         header['book_id'], header['session_id'], header['load_id'], header['edition_id'],
-        header['close_request_id'], tuple(entries),
+        header['close_request_id'], tuple(entries), tail,
     )
 
 

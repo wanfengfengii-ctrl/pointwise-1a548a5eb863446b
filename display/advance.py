@@ -5,6 +5,7 @@ from display.status import read_progress
 from display.storage import advance_cursor, find_receipt, insert_receipt
 from loading.database import write_transaction
 from loading.storage import read_loaded_edition
+from loading.tail_storage import find_tail_prep
 
 
 class DeliveryConflict(Exception):
@@ -33,6 +34,10 @@ def claim_next(
             raise DeliveryConflict('load_mismatch')
         if progress.exhausted:
             raise DeliveryConflict('exhausted')
+        if find_tail_prep(connection, session_id) is not None:
+            # Once a preparation is accepted the two remaining original cards
+            # belong to the screen machine; earlier receipts still replay above.
+            raise DeliveryConflict('tail_reserved')
 
         edition = read_loaded_edition(connection, progress.load)
         unit = edition.units[progress.next_index]
