@@ -1,0 +1,16 @@
+{
+  "session_id": "hexi-community-screening",
+  "source": {
+    "recording_id": "hexi-01",
+    "duration_ms": 1600,
+    "segments": [
+      {"start_ms": 0, "end_ms": 500, "text": "欢迎"},
+      {"start_ms": 600, "end_ms": 900, "text": "欢迎"},
+      {"start_ms": 1000, "end_ms": 1400, "text": "下次见"}
+    ]
+  },
+  "cuts": [
+    {"start_ms": 200, "end_ms": 700},
+    {"start_ms": 1000, "end_ms": 1200}
+  ]
+}
